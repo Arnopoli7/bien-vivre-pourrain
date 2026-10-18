@@ -6,9 +6,11 @@ import { useApp } from "@/lib/app-context"
 import { commissionColors } from "@/lib/commission-colors"
 import { getComptesRendus } from "@/lib/firebase/firestore"
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal"
+import AnimationSaisonniere from "@/components/ui/AnimationSaisonniere"
 import { getThemeActif } from "@/lib/calendrier-themes"
 import type { CompteRendu } from "@/types"
 
+// ── Couleur de la bande thème (annonce) ──────────────────────────────────────
 const themeStripClasses: Record<string, string> = {
   rose:              "bg-pink-100 text-pink-800",
   bleu:              "bg-blue-100 text-blue-800",
@@ -22,6 +24,29 @@ const themeStripClasses: Record<string, string> = {
   orange:            "bg-orange-100 text-orange-800",
   "bleu-blanc-rouge":"bg-blue-50 text-blue-900",
   "rouge-vert":      "bg-green-50 text-red-800",
+}
+
+// ── Palette page entière selon le thème (fond + titres) ─────────────────────
+interface ThemePage {
+  pageBg: string      // classe Tailwind fond de page
+  titleColor: string  // couleur CSS inline h1
+  subtitleColor: string
+  cardBorder: string  // bordure légère des cartes
+}
+
+const themePageConfig: Record<string, ThemePage> = {
+  rose:              { pageBg: "bg-pink-50",    titleColor: "#be185d", subtitleColor: "#db2777", cardBorder: "#fbcfe8" },
+  bleu:              { pageBg: "bg-blue-50",    titleColor: "#1d4ed8", subtitleColor: "#3b82f6", cardBorder: "#bfdbfe" },
+  vert:              { pageBg: "bg-green-50",   titleColor: "#15803d", subtitleColor: "#16a34a", cardBorder: "#bbf7d0" },
+  jaune:             { pageBg: "bg-yellow-50",  titleColor: "#92400e", subtitleColor: "#b45309", cardBorder: "#fef08a" },
+  rouge:             { pageBg: "bg-red-50",     titleColor: "#b91c1c", subtitleColor: "#dc2626", cardBorder: "#fecaca" },
+  violet:            { pageBg: "bg-purple-50",  titleColor: "#7e22ce", subtitleColor: "#9333ea", cardBorder: "#e9d5ff" },
+  dore:              { pageBg: "bg-amber-50",   titleColor: "#92400e", subtitleColor: "#b45309", cardBorder: "#fde68a" },
+  pastel:            { pageBg: "bg-lime-50",    titleColor: "#4d7c0f", subtitleColor: "#65a30d", cardBorder: "#d9f99d" },
+  multicolore:       { pageBg: "bg-violet-50",  titleColor: "#6d28d9", subtitleColor: "#7c3aed", cardBorder: "#ddd6fe" },
+  orange:            { pageBg: "bg-orange-50",  titleColor: "#c2410c", subtitleColor: "#ea580c", cardBorder: "#fed7aa" },
+  "bleu-blanc-rouge":{ pageBg: "bg-blue-50",    titleColor: "#1e3a8a", subtitleColor: "#1d4ed8", cardBorder: "#bfdbfe" },
+  "rouge-vert":      { pageBg: "bg-green-50",   titleColor: "#166534", subtitleColor: "#15803d", cardBorder: "#bbf7d0" },
 }
 
 const roleLabels: Record<string, string> = {
@@ -47,6 +72,7 @@ export default function DashboardPage() {
   }, [currentUser])
 
   const themeActif = getThemeActif()
+  const themePage = themeActif ? themePageConfig[themeActif.couleur] ?? null : null
 
   const now = new Date()
   const todayISO = now.toISOString().slice(0, 10)
@@ -68,7 +94,12 @@ export default function DashboardPage() {
   const comptesRendusValides = comptesRendus.filter(cr => cr.statut === "valide" && aCommissionAcces(cr.commissionId)).length
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div
+      className={`max-w-7xl mx-auto space-y-6 rounded-2xl p-1 transition-colors ${themePage?.pageBg ?? ""}`}
+      style={themePage ? { minHeight: "calc(100vh - 8rem)" } : undefined}
+    >
+      {/* Animations saisonnières */}
+      <AnimationSaisonniere themeId={themeActif?.id ?? null} />
 
       {/* Modal changement de mot de passe (1ère connexion) */}
       {showPasswordModal && currentUser && (
@@ -106,12 +137,15 @@ export default function DashboardPage() {
 
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-[#1A1A1A]">
+        <h1
+          className="text-2xl font-bold"
+          style={{ color: themePage?.titleColor ?? "#1A1A1A" }}
+        >
           Bonjour {prenom} 👋
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm mt-1" style={{ color: themePage?.subtitleColor ?? "#6b7280" }}>
           Vous êtes connecté en tant que{" "}
-          <span className="font-medium text-[#B4432E]">
+          <span className="font-medium" style={{ color: themePage?.titleColor ?? "#B4432E" }}>
             {currentUser ? roleLabels[currentUser.role] : ""}
           </span>
         </p>
@@ -127,7 +161,10 @@ export default function DashboardPage() {
       {/* LIGNE 1 — 3 compteurs cliquables */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Link href="/commissions" className="block">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md hover:border-[#B4432E]/20 transition-all cursor-pointer group">
+          <div
+            className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-md transition-all cursor-pointer group"
+            style={{ borderColor: themePage?.cardBorder ?? "#f3f4f6" }}
+          >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-[#B4432E]/10 flex items-center justify-center text-2xl">🏛️</div>
               <div className="flex-1 min-w-0">
@@ -140,7 +177,10 @@ export default function DashboardPage() {
         </Link>
 
         <Link href="/calendrier" className="block">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md hover:border-[#B4432E]/20 transition-all cursor-pointer group">
+          <div
+            className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-md transition-all cursor-pointer group"
+            style={{ borderColor: themePage?.cardBorder ?? "#f3f4f6" }}
+          >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-2xl">📅</div>
               <div className="flex-1 min-w-0">
@@ -153,7 +193,10 @@ export default function DashboardPage() {
         </Link>
 
         <Link href="/notes" className="block">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md hover:border-[#B4432E]/20 transition-all cursor-pointer group">
+          <div
+            className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-md transition-all cursor-pointer group"
+            style={{ borderColor: themePage?.cardBorder ?? "#f3f4f6" }}
+          >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-[#5FAF5A]/10 flex items-center justify-center text-2xl">📝</div>
               <div className="flex-1 min-w-0">
@@ -169,12 +212,20 @@ export default function DashboardPage() {
       {/* LIGNE 2 — Prochaines réunions pleine largeur */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-[#1A1A1A]">Prochaines réunions</h2>
+          <h2
+            className="text-lg font-semibold"
+            style={{ color: themePage?.titleColor ?? "#1A1A1A" }}
+          >
+            Prochaines réunions
+          </h2>
           <Link href="/calendrier" className="text-sm text-[#B4432E] hover:underline font-medium">
             Calendrier →
           </Link>
         </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div
+          className="bg-white rounded-xl shadow-sm border overflow-hidden"
+          style={{ borderColor: themePage?.cardBorder ?? "#f3f4f6" }}
+        >
           {prochainesReunions.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-3xl mb-2">📅</p>

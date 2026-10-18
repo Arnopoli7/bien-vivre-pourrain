@@ -21,4 +21,5 @@ export const SOUS_DOSSIERS_COMCOM: SousDossier[] = [
   { id: "filiere-metiers-art-artisanat",        nom: "Filière des Métiers d'Art et Artisanat",                          emoji: "🎨" },
   { id: "environnement",                        nom: "Environnement (Natura 2000 / Plan paysage / PAT)",                emoji: "🌳" },
   { id: "sport-tourisme-associations",          nom: "Sport / Tourisme / Relations avec les associations",              emoji: "⚽" },
+  { id: "conseil-communautaire",                nom: "Conseil communautaire",                                           emoji: "🏛️" },
 ]

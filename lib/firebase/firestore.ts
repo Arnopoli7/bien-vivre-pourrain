@@ -323,3 +323,15 @@ export async function getBanniere(): Promise<BanniereConfig> {
 export async function saveBanniere(config: BanniereConfig): Promise<void> {
   await setDoc(firestoreDoc(db, "settings", "banniere"), config)
 }
+
+// ── ANIMATIONS SAISONNIÈRES ───────────────────────────────────────────────────
+
+export async function getAnimationsActives(): Promise<boolean> {
+  const snap = await getDoc(firestoreDoc(db, "settings", "animations"))
+  if (!snap.exists()) return true
+  return snap.data().actif !== false
+}
+
+export async function saveAnimationsActives(actif: boolean): Promise<void> {
+  await setDoc(firestoreDoc(db, "settings", "animations"), { actif })
+}

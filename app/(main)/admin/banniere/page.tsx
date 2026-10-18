@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useApp } from "@/lib/app-context"
-import { getBanniere, saveBanniere, type BanniereConfig } from "@/lib/firebase/firestore"
+import { getBanniere, saveBanniere, type BanniereConfig, getAnimationsActives, saveAnimationsActives } from "@/lib/firebase/firestore"
 import { uploadFichier } from "@/lib/supabase-storage"
 import { CALENDRIER_THEMES, getThemeActif } from "@/lib/calendrier-themes"
 
@@ -115,6 +115,8 @@ export default function BannierePage() {
   const [uploadEnCours, setUploadEnCours] = useState(false)
   const [message, setMessage] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [animationsActives, setAnimationsActives] = useState(true)
+  const [sauvegardeAnim, setSauvegardeAnim] = useState(false)
 
   useEffect(() => {
     if (!isAdmin) return
@@ -122,6 +124,9 @@ export default function BannierePage() {
       .then(setConfig)
       .catch(console.error)
       .finally(() => setChargement(false))
+    getAnimationsActives()
+      .then(setAnimationsActives)
+      .catch(console.error)
   }, [isAdmin])
 
   if (currentUser && !isAdmin) {
@@ -440,6 +445,50 @@ export default function BannierePage() {
                 {message.startsWith("Erreur") ? "" : "✓ "}{message}
               </span>
             )}
+          </div>
+
+          {/* Animations saisonnières */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-3">
+            <div>
+              <h2 className="text-base font-semibold text-[#1A1A1A]">Animations saisonnières</h2>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Petites animations légères sur la page d'accueil (flocons, pétales, etc.) selon le thème actif.
+              </p>
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-[#1A1A1A]">
+                  {animationsActives ? "Animations activées" : "Animations désactivées"}
+                </p>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  S'affiche uniquement lorsqu'un thème saisonnier est actif.
+                </p>
+              </div>
+              <button
+                onClick={async () => {
+                  const nouvelleValeur = !animationsActives
+                  setSauvegardeAnim(true)
+                  try {
+                    await saveAnimationsActives(nouvelleValeur)
+                    setAnimationsActives(nouvelleValeur)
+                  } catch (err) {
+                    console.error(err)
+                  } finally {
+                    setSauvegardeAnim(false)
+                  }
+                }}
+                disabled={sauvegardeAnim}
+                className={`relative w-12 h-6 rounded-full transition-colors focus:outline-none disabled:opacity-60 ${
+                  animationsActives ? "bg-[#B4432E]" : "bg-gray-300"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                    animationsActives ? "translate-x-6" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
           </div>
 
           {/* Calendrier des thèmes automatiques */}
