@@ -3,14 +3,13 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useApp } from "@/lib/app-context"
-import { commissionColors } from "@/lib/commission-colors"
 import { getComptesRendus } from "@/lib/firebase/firestore"
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal"
 import AnimationSaisonniere from "@/components/ui/AnimationSaisonniere"
 import { getThemeActif } from "@/lib/calendrier-themes"
 import type { CompteRendu } from "@/types"
 
-// ── Couleur de la bande thème (annonce) ──────────────────────────────────────
+// ── Couleur de la bande thème ─────────────────────────────────────────────────
 const themeStripClasses: Record<string, string> = {
   rose:              "bg-pink-100 text-pink-800",
   bleu:              "bg-blue-100 text-blue-800",
@@ -26,12 +25,12 @@ const themeStripClasses: Record<string, string> = {
   "rouge-vert":      "bg-green-50 text-red-800",
 }
 
-// ── Palette page entière selon le thème (fond + titres) ─────────────────────
+// ── Palette page entière selon le thème (fond + titres) ──────────────────────
 interface ThemePage {
-  pageBg: string      // classe Tailwind fond de page
-  titleColor: string  // couleur CSS inline h1
+  pageBg: string
+  titleColor: string
   subtitleColor: string
-  cardBorder: string  // bordure légère des cartes
+  cardBorder: string
 }
 
 const themePageConfig: Record<string, ThemePage> = {
@@ -54,6 +53,10 @@ const roleLabels: Record<string, string> = {
   adjoint:    "Adjoint au Maire",
   conseiller: "Conseiller Municipal",
 }
+
+const MONTHS_SHORT = ["jan.", "fév.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+const DAYS_LONG    = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"]
+const MONTHS_LONG  = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 
 export default function DashboardPage() {
   const { currentUser, commissions, reunions, aCommissionAcces, updateUser } = useApp()
@@ -79,6 +82,7 @@ export default function DashboardPage() {
   const in48h = new Date(now.getTime() + 48 * 60 * 60 * 1000)
 
   const prenom = currentUser?.nom.split(" ")[0] ?? ""
+  const dateJourStr = `${DAYS_LONG[now.getDay()]} ${now.getDate()} ${MONTHS_LONG[now.getMonth()]} ${now.getFullYear()}`
 
   const allProchainesReunions = [...reunions]
     .filter(r => r.date >= todayISO && aCommissionAcces(r.commissionId))
@@ -91,17 +95,23 @@ export default function DashboardPage() {
     return dt <= in48h
   })
 
-  const comptesRendusValides = comptesRendus.filter(cr => cr.statut === "valide" && aCommissionAcces(cr.commissionId)).length
+  const comptesRendusValides = comptesRendus.filter(
+    cr => cr.statut === "valide" && aCommissionAcces(cr.commissionId)
+  ).length
+
+  // Couleurs par défaut (sans thème)
+  const titleColor  = themePage?.titleColor  ?? "#B5452F"
+  const cardBorder  = themePage?.cardBorder  ?? "#EDE9E3"
 
   return (
     <div
-      className={`max-w-7xl mx-auto space-y-6 rounded-2xl p-1 transition-colors ${themePage?.pageBg ?? ""}`}
+      className={`max-w-4xl mx-auto space-y-5 pb-10 transition-colors ${themePage?.pageBg ?? ""}`}
       style={themePage ? { minHeight: "calc(100vh - 8rem)" } : undefined}
     >
       {/* Animations saisonnières */}
       <AnimationSaisonniere themeId={themeActif?.id ?? null} />
 
-      {/* Modal changement de mot de passe (1ère connexion) */}
+      {/* Modal changement de mot de passe */}
       {showPasswordModal && currentUser && (
         <ChangePasswordModal
           user={currentUser}
@@ -112,7 +122,7 @@ export default function DashboardPage() {
 
       {/* Strip thème saisonnier */}
       {themeActif && (
-        <div className={`rounded-xl px-5 py-3 text-sm font-semibold text-center ${themeStripClasses[themeActif.couleur] ?? "bg-gray-100 text-gray-800"}`}>
+        <div className={`rounded-2xl px-5 py-3 text-sm font-semibold text-center ${themeStripClasses[themeActif.couleur] ?? "bg-gray-100 text-gray-800"}`}>
           <span className="mr-2 text-base">{themeActif.emoji}</span>
           {themeActif.texteBanniere}
           <span className="ml-2 text-base">{themeActif.emoji}</span>
@@ -126,8 +136,8 @@ export default function DashboardPage() {
         return (
           <div
             key={r.id}
-            className="rounded-xl px-5 py-3 text-sm font-medium text-[#1A1A1A] flex items-center gap-2"
-            style={{ backgroundColor: "#F2C94C" }}
+            className="rounded-2xl px-5 py-3 text-sm font-medium text-amber-900 flex items-center gap-2"
+            style={{ backgroundColor: "#FEF3C7", borderLeft: "4px solid #F5B301" }}
           >
             ⚠️ Réunion dans moins de 48h — {commission?.nom ?? "—"} le{" "}
             {String(rDay).padStart(2, "0")}/{String(rMonth).padStart(2, "0")}/{rYear} à {r.heure} — {r.lieu}
@@ -135,122 +145,155 @@ export default function DashboardPage() {
         )
       })}
 
-      {/* Header */}
-      <div>
-        <h1
-          className="text-2xl font-bold"
-          style={{ color: themePage?.titleColor ?? "#1A1A1A" }}
-        >
-          Bonjour {prenom} 👋
-        </h1>
-        <p className="text-sm mt-1" style={{ color: themePage?.subtitleColor ?? "#6b7280" }}>
-          Vous êtes connecté en tant que{" "}
-          <span className="font-medium" style={{ color: themePage?.titleColor ?? "#B4432E" }}>
-            {currentUser ? roleLabels[currentUser.role] : ""}
-          </span>
-        </p>
-      </div>
-
-      {/* Logo */}
-      <img
-        src="/logo.jpg"
-        alt="Bien Vivre à Pourrain"
-        style={{ width: "150px", margin: "16px auto", display: "block" }}
-      />
-
-      {/* LIGNE 1 — 3 compteurs cliquables */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Link href="/commissions" className="block">
-          <div
-            className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-md transition-all cursor-pointer group"
-            style={{ borderColor: themePage?.cardBorder ?? "#f3f4f6" }}
+      {/* ── HERO ─────────────────────────────────────────────────────────────── */}
+      <div
+        className="relative rounded-2xl border overflow-hidden px-7 py-7 flex items-center justify-between gap-6"
+        style={{
+          background: "linear-gradient(135deg, #FDFBF7 0%, #FFF8F3 60%, #FFF5EE 100%)",
+          borderColor: cardBorder,
+          boxShadow: "0 1px 10px 0 rgba(181,69,47,0.08)",
+        }}
+      >
+        {/* Cercle décoratif */}
+        <div
+          className="absolute -right-10 -top-10 w-44 h-44 rounded-full pointer-events-none"
+          style={{ background: "radial-gradient(circle, rgba(181,69,47,0.12) 0%, transparent 70%)" }}
+        />
+        <div className="relative z-10">
+          <p
+            className="text-xs font-semibold uppercase tracking-widest mb-1.5"
+            style={{ color: "#B5452F", opacity: 0.65 }}
           >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[#B4432E]/10 flex items-center justify-center text-2xl">🏛️</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-3xl font-bold text-[#1A1A1A]">{commissionsVisibles.length}</p>
-                <p className="text-sm text-gray-500">Commissions</p>
-              </div>
-              <span className="text-gray-300 group-hover:text-[#B4432E] transition-colors text-lg">→</span>
-            </div>
-          </div>
-        </Link>
-
-        <Link href="/calendrier" className="block">
-          <div
-            className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-md transition-all cursor-pointer group"
-            style={{ borderColor: themePage?.cardBorder ?? "#f3f4f6" }}
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-2xl">📅</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-3xl font-bold text-[#1A1A1A]">{allProchainesReunions.length}</p>
-                <p className="text-sm text-gray-500">Prochaines réunions</p>
-              </div>
-              <span className="text-gray-300 group-hover:text-[#B4432E] transition-colors text-lg">→</span>
-            </div>
-          </div>
-        </Link>
-
-        <Link href="/notes" className="block">
-          <div
-            className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-md transition-all cursor-pointer group"
-            style={{ borderColor: themePage?.cardBorder ?? "#f3f4f6" }}
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[#5FAF5A]/10 flex items-center justify-center text-2xl">📝</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-3xl font-bold text-[#1A1A1A]">{comptesRendusValides}</p>
-                <p className="text-sm text-gray-500">Comptes rendus validés</p>
-              </div>
-              <span className="text-gray-300 group-hover:text-[#B4432E] transition-colors text-lg">→</span>
-            </div>
-          </div>
-        </Link>
-      </div>
-
-      {/* LIGNE 2 — Prochaines réunions pleine largeur */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2
-            className="text-lg font-semibold"
+            {dateJourStr}
+          </p>
+          <h1
+            className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight"
             style={{ color: themePage?.titleColor ?? "#1A1A1A" }}
           >
+            Bonjour {prenom} 👋
+          </h1>
+          <p className="text-sm mt-2 text-gray-500">
+            Connecté en tant que{" "}
+            <span className="font-semibold" style={{ color: themePage?.titleColor ?? "#B5452F" }}>
+              {currentUser ? (roleLabels[currentUser.role] ?? currentUser.role) : ""}
+            </span>
+          </p>
+        </div>
+        <img
+          src="/logo.jpg"
+          alt="Bien Vivre à Pourrain"
+          className="relative z-10 w-20 h-20 sm:w-28 sm:h-28 object-contain flex-shrink-0 hidden sm:block"
+          style={{ filter: "drop-shadow(0 2px 10px rgba(0,0,0,0.10))" }}
+        />
+      </div>
+
+      {/* ── 3 CARTES STATISTIQUES ────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+        {/* Commissions — rouge/brique */}
+        <Link href="/commissions" className="block group">
+          <div
+            className="rounded-2xl overflow-hidden border hover:-translate-y-1 hover:shadow-xl transition-all duration-200 cursor-pointer"
+            style={{ borderColor: cardBorder, boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}
+          >
+            <div className="bg-gradient-to-br from-[#B5452F] to-[#C85A3D] px-6 py-5 flex items-end justify-between">
+              <p className="text-5xl font-extrabold text-white leading-none">{commissionsVisibles.length}</p>
+              <span className="text-3xl" aria-hidden>🏛️</span>
+            </div>
+            <div className="bg-white px-6 py-3 flex items-center justify-between">
+              <p className="text-sm font-semibold text-gray-700">Commissions</p>
+              <span className="text-[#B5452F] text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+            </div>
+          </div>
+        </Link>
+
+        {/* Réunions — jaune/doré */}
+        <Link href="/calendrier" className="block group">
+          <div
+            className="rounded-2xl overflow-hidden border hover:-translate-y-1 hover:shadow-xl transition-all duration-200 cursor-pointer"
+            style={{ borderColor: cardBorder, boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}
+          >
+            <div className="bg-gradient-to-br from-[#D4920A] to-[#F5C842] px-6 py-5 flex items-end justify-between">
+              <p className="text-5xl font-extrabold text-white leading-none">{allProchainesReunions.length}</p>
+              <span className="text-3xl" aria-hidden>📅</span>
+            </div>
+            <div className="bg-white px-6 py-3 flex items-center justify-between">
+              <p className="text-sm font-semibold text-gray-700">Prochaines réunions</p>
+              <span className="text-[#D4920A] text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+            </div>
+          </div>
+        </Link>
+
+        {/* Comptes rendus — vert */}
+        <Link href="/notes" className="block group">
+          <div
+            className="rounded-2xl overflow-hidden border hover:-translate-y-1 hover:shadow-xl transition-all duration-200 cursor-pointer"
+            style={{ borderColor: cardBorder, boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}
+          >
+            <div className="bg-gradient-to-br from-[#3B6D11] to-[#5FA030] px-6 py-5 flex items-end justify-between">
+              <p className="text-5xl font-extrabold text-white leading-none">{comptesRendusValides}</p>
+              <span className="text-3xl" aria-hidden>📝</span>
+            </div>
+            <div className="bg-white px-6 py-3 flex items-center justify-between">
+              <p className="text-sm font-semibold text-gray-700">Comptes rendus validés</p>
+              <span className="text-[#3B6D11] text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+            </div>
+          </div>
+        </Link>
+
+      </div>
+
+      {/* ── PROCHAINES RÉUNIONS ──────────────────────────────────────────────── */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-base font-bold tracking-tight" style={{ color: titleColor }}>
             Prochaines réunions
           </h2>
-          <Link href="/calendrier" className="text-sm text-[#B4432E] hover:underline font-medium">
-            Calendrier →
+          <Link href="/calendrier" className="text-sm font-medium hover:underline" style={{ color: "#B5452F" }}>
+            Voir le calendrier →
           </Link>
         </div>
+
         <div
-          className="bg-white rounded-xl shadow-sm border overflow-hidden"
-          style={{ borderColor: themePage?.cardBorder ?? "#f3f4f6" }}
+          className="bg-white rounded-2xl border overflow-hidden"
+          style={{ borderColor: cardBorder, boxShadow: "0 1px 6px rgba(0,0,0,0.05)" }}
         >
           {prochainesReunions.length === 0 ? (
-            <div className="py-12 text-center">
+            <div className="py-14 text-center">
               <p className="text-3xl mb-2">📅</p>
               <p className="text-gray-400 text-sm">Aucune réunion programmée</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+            <div className="divide-y divide-gray-50">
               {prochainesReunions.map(r => {
                 const commission = commissions.find(c => c.id === r.commissionId)
-                const borderColor = commissionColors[r.commissionId] ?? "#E0E0E0"
-                const [rYear, rMonth, rDay] = r.date.split("-").map(Number)
+                const [, rMonth, rDay] = r.date.split("-").map(Number)
+                const monthShort = MONTHS_SHORT[rMonth - 1]
                 return (
-                  <div key={r.id} className="flex items-stretch p-5">
-                    <div className="w-1 rounded-full shrink-0 mr-4" style={{ backgroundColor: borderColor }} />
-                    <div className="min-w-0">
+                  <div
+                    key={r.id}
+                    className="flex items-center gap-4 px-5 py-4 hover:bg-[#FDFBF7] transition-colors"
+                  >
+                    {/* Bloc date */}
+                    <div
+                      className="flex-shrink-0 w-12 rounded-xl text-center py-2"
+                      style={{ backgroundColor: "#B5452F" }}
+                    >
+                      <p className="text-white text-xl font-extrabold leading-none">{String(rDay).padStart(2, "0")}</p>
+                      <p className="text-white text-[10px] uppercase font-semibold leading-none mt-0.5 opacity-85">{monthShort}</p>
+                    </div>
+                    {/* Infos réunion */}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-800 leading-snug truncate">
+                        {r.titre || commission?.nom || "—"}
+                      </p>
                       {r.titre && (
-                        <p className="text-sm font-semibold text-[#1A1A1A] leading-snug">{r.titre}</p>
+                        <p className="text-xs text-gray-400 leading-snug truncate">{commission?.nom}</p>
                       )}
-                      <p className={`leading-snug ${r.titre ? "text-xs text-gray-500 mt-0.5" : "text-sm font-semibold text-[#1A1A1A]"}`}>
-                        {commission?.nom ?? "—"}
-                      </p>
-                      <p className="text-xs text-gray-600 mt-1 font-medium">
-                        {String(rDay).padStart(2, "0")}/{String(rMonth).padStart(2, "0")}/{rYear} à {r.heure}
-                      </p>
-                      <p className="text-xs text-gray-400 mt-0.5 truncate">📍 {r.lieu}</p>
+                      <div className="flex items-center gap-3 mt-0.5">
+                        <span className="text-xs text-gray-500">🕐 {r.heure}</span>
+                        <span className="text-xs text-gray-400 truncate">📍 {r.lieu}</span>
+                      </div>
                     </div>
                   </div>
                 )
